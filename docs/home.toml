@@ -1,0 +1,41 @@
+tagline = "Blade directives for conditions, assets, stacks and icons in Go templates."
+lead = "A Go port of appstract/laravel-blade-directives for goblade and Laravel for Go. Use PHP-style Blade directives with Go expressions. The conformance suite replays 225 PHP fixtures."
+install = "go get github.com/bowerbird-si/goblade-directives@v0.1.0"
+
+[[feature]]
+title = "Conditional content"
+text = "Check truthiness, nulls, Go types, route names and validation errors."
+
+[[feature]]
+title = "Public assets"
+text = "Read Mix manifests, inline stylesheets and scripts, and write JSON settings into the page."
+
+[[feature]]
+title = "Stacks and repeat blocks"
+text = "Use grouped pushes and zero-based repetition with goblade's render limits."
+
+[[feature]]
+title = "Icon fonts and inline SVG"
+text = "Use Font Awesome, Bootstrap, Material Design and Glyphicons directives, with optional SVG registries."
+
+[[feature]]
+title = "Laravel for Go"
+text = "Read the application's public directory, route name and flashed validation errors."
+
+[[example]]
+title = "Show a condition and an icon"
+text = "The inline echo renders only when the condition holds."
+lang = "blade"
+code = """
+@istrue(member, 'Members only')
+@fas('check', 'status')
+"""
+
+[[example]]
+title = "Render versioned and inline assets"
+text = "Load a versioned file from a Mix manifest and inline an application-owned asset."
+lang = "blade"
+code = """
+@mix('/css/app.css')
+@inline('/js/analytics.js')
+"""

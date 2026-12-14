@@ -1,0 +1,5 @@
+{"cases": [
+  {"id": "dump", "data": {"x": {"k": "v", "n": 1}}, "debug": true, "difference": "debug-directives", "template": "A\n@dump(x)\nB", "output": "A\n<pre class=\"blade-dump\">[{&quot;k&quot;:&quot;v&quot;,&quot;n&quot;:1}]</pre>B"},
+  {"id": "dump-two-values", "data": {"x": 1, "y": "s"}, "debug": true, "difference": "debug-directives", "template": "A @dump(x, y) B", "output": "A <pre class=\"blade-dump\">[1,&quot;s&quot;]</pre> B"},
+  {"id": "dd", "data": {"x": {"k": "v"}}, "debug": true, "difference": "debug-directives", "template": "A\n@dd(x)\nB", "error": "goblade: debug abort"}
+]}

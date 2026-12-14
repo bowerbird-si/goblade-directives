@@ -1,4 +1,5 @@
-// Package gobladedirectives is a Go port of appstract/laravel-blade-directives: handy extra Blade directives for goblade and Laravel for Go.
+// Package directives registers the appstract/laravel-blade-directives port with goblade.
 //
-// Upstream: https://github.com/appstract/laravel-blade-directives
-package gobladedirectives
+// Pass Extensions() to goblade.NewEnvironment to use directives such as
+// @istrue(active), @repeat(3), @mix("/js/app.js"), and @fa("check").
+package directives

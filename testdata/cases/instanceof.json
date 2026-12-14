@@ -1,0 +1,6 @@
+{"cases": [
+  {"id": "instanceof-matching-class", "data": {"x": {"$class": "stdClass"}}, "template": "A\n@instanceof(x, 'stdClass')\n y\n@endinstanceof\nB"},
+  {"id": "instanceof-other-class", "data": {"x": {"$class": "stdClass"}}, "template": "A\n@instanceof(x, 'DateTime')\n y\n@endinstanceof\nB"},
+  {"id": "instanceof-quoted-class", "data": {"x": {"$class": "stdClass"}}, "php_error": "ParseError", "difference": "go-type-names", "template": "A\n@instanceof(x, 'stdClass')\n y\n@endinstanceof\nB", "output": "A\n y\nB"},
+  {"id": "instanceof-undefined-variable", "data": {}, "php_error": "ErrorException", "template": "A\n@instanceof(x, 'stdClass')\n y\n@endinstanceof\nB", "error": "missing", "strict": true}
+]}

@@ -17,7 +17,7 @@ source = "github.com/bowerbird-si/oxblade-directives@5f3f12ebb1325618ea9b01d4132
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
 
 # The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
@@ -26,203 +26,265 @@ verified = 2026-12-14
 [[ability]]
 id = "directive.istrue"
 upstream = "@istrue($v) … @endistrue"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go::TestPHPConformance/istrue-string-zero"]
 
 [[ability]]
 id = "directive.istrue.inline-echo"
 upstream = "@istrue($v, 'Echo this')"
-status = "planned"
+status = "diverged"
+reason = "The echoed argument is HTML-escaped unless marked as trusted HTML."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/istrue-inline-html-literal", "security_test.go::TestInlineEchoTrustAndLaziness"]
 
 [[ability]]
 id = "directive.isfalse"
 upstream = "@isfalse($v) … @endisfalse"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go::TestPHPConformance/isfalse-empty-array"]
 
 [[ability]]
 id = "directive.isfalse.inline-echo"
 upstream = "@isfalse($v, 'Echo this')"
-status = "planned"
+status = "diverged"
+reason = "The echoed argument is HTML-escaped unless marked as trusted HTML."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/isfalse-inline-false", "security_test.go::TestInlineEchoTrustAndLaziness"]
 
 [[ability]]
 id = "directive.isnull"
 upstream = "@isnull($v) … @endisnull"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go::TestPHPConformance/isnull-null"]
 
 [[ability]]
 id = "directive.isnull.inline-echo"
 upstream = "@isnull($v, 'Echo this')"
-status = "planned"
+status = "diverged"
+reason = "The echoed argument is HTML-escaped unless marked as trusted HTML."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/isnull-inline-null", "security_test.go::TestInlineEchoTrustAndLaziness"]
 
 [[ability]]
 id = "directive.isnotnull"
 upstream = "@isnotnull($v) … @endisnotnull"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go::TestPHPConformance/isnotnull-zero"]
 
 [[ability]]
 id = "directive.isnotnull.inline-echo"
 upstream = "@isnotnull($v, 'Echo this')"
-status = "planned"
+status = "diverged"
+reason = "The echoed argument is HTML-escaped unless marked as trusted HTML."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/isnotnull-inline-null", "security_test.go::TestInlineEchoTrustAndLaziness"]
 
 [[ability]]
 id = "directive.mix"
 upstream = "@mix('/js/app.js'), @mix('/css/app.css') and the versioned URL for any other argument"
-status = "planned"
+status = "diverged"
+reason = "Manifest and hot-file paths must resolve inside the configured public directory."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/mix-hot-proxy", "security_test.go::TestAssetConfinementAndRawText"]
 
 [[ability]]
 id = "directive.mix.tag"
 upstream = "@mix('…/app.css') prints a link, @mix('…/app.js') a script tag, by how the argument ends"
-status = "planned"
+status = "diverged"
+reason = "When tag syntax is selected, the tag type follows the entry extension instead of the suffix of all source arguments."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/mix-tag-by-expression-suffix"]
 
 [[ability]]
 id = "directive.style"
 upstream = "@style('/css/app.css') and @style … @endstyle"
-status = "planned"
+status = "diverged"
+reason = "Paths are evaluated and escaped. Within ordinary HTML attributes, goblade retains its native style attribute directive."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/style-ampersand-in-path"]
 
 [[ability]]
 id = "directive.script"
 upstream = "@script('/js/app.js') and @script … @endscript"
-status = "planned"
+status = "diverged"
+reason = "The source path is evaluated and HTML-escaped."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/script-block", "security_test.go::TestAttributeEscaping"]
 
 [[ability]]
 id = "directive.window"
 upstream = "@window('name', ['key' => 'value'])"
-status = "planned"
+status = "diverged"
+reason = "Values are JSON encoded with angle brackets escaped. A __proto__ object key is computed so it remains an own property."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/window-proto-key", "security_test.go::TestWindowHostileJSON"]
 
 [[ability]]
 id = "directive.inline"
 upstream = "@inline('/js/manifest.js')"
-status = "planned"
+status = "diverged"
+reason = "The file must be a regular UTF-8 HTML, CSS or JavaScript asset inside public. Paths are evaluated and the file runs as browser content only."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/inline-outside-public", "security_test.go::TestAssetConfinementAndRawText"]
 
 [[ability]]
 id = "directive.routeis"
 upstream = "@routeis('webshop.checkout') … @endrouteis"
-status = "planned"
+status = "diverged"
+reason = "Pathological matching is limited by the render work budget and a per-pattern ceiling. An inline echo is also supported."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/routeis-match", "security_test.go::TestRouteMatchWorkLimit"]
 
 [[ability]]
 id = "directive.routeisnot"
 upstream = "@routeisnot('webshop.checkout') … @endrouteisnot"
-status = "planned"
+status = "diverged"
+reason = "Pathological matching is limited by the render work budget and a per-pattern ceiling. An inline echo is also supported."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/routeisnot-bracket", "security_test.go::TestRouteMatchWorkLimit"]
 
 [[ability]]
 id = "directive.instanceof"
 upstream = "@instanceof($user, App\\User) … @endinstanceof"
-status = "planned"
+status = "diverged"
+reason = "Type assertions use the Go dynamic type, a reflect.Type or an application type name rather than a PHP class."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/instanceof-matching-class", "security_test.go::TestInstanceOfGoTypes"]
 
 [[ability]]
 id = "directive.typeof"
 upstream = "@typeof($text, 'string') … @endtypeof"
-status = "planned"
+status = "covered"
 core = true
+tests = ["conformance_test.go::TestPHPConformance/typeof-object"]
 
 [[ability]]
 id = "directive.dump"
 upstream = "@dump($var)"
-status = "planned"
+status = "diverged"
+reason = "Debug output is an escaped JSON list in the rendered view. Production renders skip the arguments and output."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/dump-two-values", "security_test.go::TestDebugDisabledSkipsEvaluation"]
 
 [[ability]]
 id = "directive.dd"
 upstream = "@dd($var)"
-status = "planned"
+status = "diverged"
+reason = "Debug mode returns a goblade debug-abort error to the caller. It does not terminate the process."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/dd", "security_test.go::TestDebugDisabledSkipsEvaluation"]
 
 [[ability]]
 id = "directive.pushonce"
 upstream = "@pushonce('js:foobar') … @endpushonce"
-status = "planned"
+status = "diverged"
+reason = "The bare one-argument form keeps goblade’s site-scoped semantics. Colon syntax uses a shared group."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/pushonce-without-colon"]
 
 [[ability]]
 id = "directive.repeat"
 upstream = "@repeat(3) … @endrepeat with $iteration"
-status = "planned"
+status = "diverged"
+reason = "The zero-based iteration binding is scoped to the loop and the engine meters its work."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/repeat-nested", "security_test.go::TestRepeatLimitsAndScope"]
 
 [[ability]]
 id = "directive.data-attributes"
 upstream = "@dataAttributes(['testing' => 123])"
-status = "planned"
+status = "diverged"
+reason = "Attribute names are validated and values escaped. Go maps are emitted in sorted key order."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/data-attributes-unescaped", "security_test.go::TestAttributeEscaping"]
 
 [[ability]]
 id = "directive.font-awesome"
 upstream = "@fa, @fad, @fas, @far, @fal, @fab"
-status = "planned"
+status = "diverged"
+reason = "Arguments are evaluated and attributes escaped. An application can opt into decorative SVGs."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/fa-markup-in-class", "security_test.go::TestIconExactSets"]
 
 [[ability]]
 id = "directive.mdi"
 upstream = "@mdi('account', 'optional-extra-class')"
-status = "planned"
+status = "diverged"
+reason = "Arguments are evaluated and attributes escaped. An application can opt into decorative SVGs."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/mdi", "security_test.go::TestIconExactSets"]
 
 [[ability]]
 id = "directive.glyph"
 upstream = "@glyph('glass', 'optional-extra-class')"
-status = "planned"
+status = "diverged"
+reason = "Arguments are evaluated and attributes escaped. An application can opt into decorative SVGs."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/glyph", "security_test.go::TestIconExactSets"]
 
 [[ability]]
 id = "directive.bi"
 upstream = "@bi('at', 'optional-extra-class')"
-status = "planned"
+status = "diverged"
+reason = "Arguments are evaluated and attributes escaped. An application can opt into decorative SVGs."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/bi", "security_test.go::TestIconExactSets"]
 
 [[ability]]
 id = "directive.haserror"
 upstream = "@haserror('input_name') … @endhaserror"
-status = "planned"
+status = "diverged"
+reason = "The directive reads Go view errors, and it recognizes directives at their actual template positions."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/haserror-wildcard-first-field-empty"]
 
 [[ability]]
 id = "directive.count"
 upstream = "@count([1,2,3])"
-status = "planned"
+status = "diverged"
+reason = "The directive evaluates its argument and counts maps as well as lists."
 core = true
+tests = ["conformance_test.go::TestPHPConformance/count-map"]
 
 [[ability]]
 id = "directive.nl2br"
 upstream = "@nl2br('foo\\n bar\\n baz\\n')"
-status = "planned"
+status = "diverged"
+reason = "Plain input is escaped before break tags are added."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/nl2br-html"]
 
 [[ability]]
 id = "directive.case"
 upstream = "@snake('fooBar'), @kebab('fooBar'), @camel('foo bar')"
-status = "planned"
+status = "diverged"
+reason = "Go evaluates the string expression instead of converting its source spelling."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/snake-dynamic"]
 
 [[ability]]
 id = "provider.service-provider"
 upstream = "BladeDirectivesServiceProvider registers every directive"
-status = "planned"
+status = "covered"
 core = true
+tests = ["laravel/package_test.go::TestLaravelPackage"]
 
 [[ability]]
 id = "directive.in-echo"
 upstream = "a directive spelled inside an echo, in the arguments of another directive or in the attributes of a component tag"
-status = "planned"
+status = "diverged"
+reason = "Directive spellings inside quoted arguments, echoes and component tags are treated as data."
 core = false
+tests = ["conformance_test.go::TestPHPConformance/haserror-in-echo-then-compiled", "security_test.go::TestPrecompilerBoundaries"]
 
 [[ability]]
 id = "parser"
 upstream = "Appstract\\BladeDirectives\\Parser::multipleArgs() and Parser::stripQuotes()"
-status = "planned"
+status = "diverged"
+reason = "PHP’s compiler helpers have no template API counterpart. A source scan and goblade’s expression parser handle argument boundaries."
 core = false
+tests = ["security_test.go::TestPrecompilerBoundaries"]

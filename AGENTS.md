@@ -40,9 +40,11 @@ matching one before you start:
 
 | Path | What |
 | --- | --- |
-| `*.go` | The package `gobladedirectives` |
+| `*.go` | The package `directives` |
+| `laravel/` | Laravel for Go integration |
 | `docs/` | User documentation, published on oss.bowerbird.si |
 | `design/` | Specs, decisions, threat model |
 | `testdata/conformance/` | The shared PHP fixtures, copied from their owner |
+| `testdata/cases/` | Go templates and expected differences for those fixtures |
 | `parity.toml` | The coverage matrix |
 | `kit.toml` | The kit pin and settings |
