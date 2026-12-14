@@ -150,7 +150,11 @@ func Extensions(opts ...Option) []goblade.Option {
 				}
 				src.Text = text
 			}
-			return precompile(src.Text, ctx.TagNamespaces()), nil
+			ns := ctx.TagNamespaces()
+			if ns == nil {
+				ns = map[string]string{}
+			}
+			return precompile(src.Text, ns), nil
 		}),
 		goblade.WithShare("istrue", phpBool),
 		goblade.WithShare("isfalse", phpFalse),

@@ -124,3 +124,38 @@ func TestPackageComposesApplicationPrecompiler(t *testing.T) {
 		t.Fatalf("got %q, %v (want Hello|ok)", got, err)
 	}
 }
+
+func TestLaravelPreservesNamespacedComponentAttributes(t *testing.T) {
+	views := fstest.MapFS{"page.blade.html": {Data: []byte(`<ui:widget-card title="@istrue(true, 'yes')" />|<ui title="@istrue(true, 'yes')">OK</ui>`)}}
+	ext := blade.WithExtensions(
+		goblade.WithTagNamespace("ui", "ui"),
+		goblade.WithComponentPrefix("ui", func(cx *goblade.ComponentContext) (goblade.HTML, error) {
+			title, _ := cx.Attributes.Get("title")
+			return goblade.TrustedHTML("[" + title.(string) + "]"), nil
+		}),
+	)
+	const want = `[@istrue(true, 'yes')]|<ui title="yes">OK</ui>`
+	for _, tc := range []struct {
+		name string
+		pkg  framework.Package
+	}{
+		{"Package", directiveblade.Package([]blade.Option{blade.WithFS(views), ext})},
+		{"BladeOption", blade.Package(blade.WithFS(views), ext, directiveblade.BladeOption())},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app, err := framework.New(framework.Options{
+				Env:      config.NewEnv(map[string]string{"APP_BASE_PATH": t.TempDir()}),
+				Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+				Packages: []framework.Package{tc.pkg},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer app.Close()
+			got, err := blade.Render(app.Context(t.Context()), "page", nil)
+			if err != nil || got != want {
+				t.Fatalf("%s got %q, %v (want %q)", tc.name, got, err, want)
+			}
+		})
+	}
+}

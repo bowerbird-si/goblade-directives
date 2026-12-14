@@ -249,8 +249,8 @@ func (s *templateScanner) tagEnd(i int, namespaces map[string]string) (int, bool
 		i++
 	}
 	name := s.text[start:i]
-	ns, _, hasColon := strings.Cut(name, ":")
-	registered := hasColon && namespaces[ns] != ""
+	ns, rest, hasColon := strings.Cut(name, ":")
+	registered := hasColon && rest != "" && (namespaces == nil || namespaces[ns] != "")
 	component := registered || strings.HasPrefix(name, "x-") || strings.HasPrefix(name, "x:")
 	if i == len(s.text) || !strings.ContainsRune(" /\t\r\n>", rune(s.text[i])) {
 		return -1, false

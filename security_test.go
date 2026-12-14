@@ -73,11 +73,16 @@ func TestRouteMatchWorkLimit(t *testing.T) {
 	if _, err := routeMatch(pattern, strings.Repeat("a", 2500), func(int) error { return nil }); !errors.Is(err, goblade.ErrLimit) {
 		t.Fatalf("expected work limit on overlapping wildcard retries, got %v", err)
 	}
-	e := goblade.New(append(Extensions(WithRouteName(func(context.Context) string { return strings.Repeat("a", 2500) })), goblade.MaxWork(10000))...)
-	if _, err := e.RenderString("@routeis(pat, 'yes')", map[string]any{"pat": pattern}); !errors.Is(err, goblade.ErrLimit) {
+	shortPat := "*" + strings.Repeat("a", 80) + "b"
+	shortText := strings.Repeat("a", 250)
+	if _, err := routeMatch(shortPat, shortText, func(int) error { return nil }); err != nil {
+		t.Fatalf("short pattern unexpectedly hit internal matcher cap: %v", err)
+	}
+	e := goblade.New(append(Extensions(WithRouteName(func(context.Context) string { return shortText })), goblade.MaxWork(10000))...)
+	if _, err := e.RenderString("@routeis(pat, 'yes')", map[string]any{"pat": shortPat}); !errors.Is(err, goblade.ErrLimit) {
 		t.Fatalf("@routeis escaped render work limit: %v", err)
 	}
-	if _, err := e.RenderString("@routeisnot(pat, 'no')", map[string]any{"pat": pattern}); !errors.Is(err, goblade.ErrLimit) {
+	if _, err := e.RenderString("@routeisnot(pat, 'no')", map[string]any{"pat": shortPat}); !errors.Is(err, goblade.ErrLimit) {
 		t.Fatalf("@routeisnot escaped render work limit: %v", err)
 	}
 	e = goblade.New(Extensions(WithRouteName(func(context.Context) string { return "orders.show" }))...)
