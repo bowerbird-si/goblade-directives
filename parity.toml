@@ -1,0 +1,228 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "appstract/laravel-blade-directives"
+version = "1.14.0"
+commit = "22a9986e13d73951b0c64295a9bbc19d5aac443f"     # the full commit SHA of that release
+license = "MIT"
+url = "https://github.com/appstract/laravel-blade-directives"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 225
+source = "github.com/bowerbird-si/oxblade-directives@5f3f12ebb1325618ea9b01d4132d7ac1ea3a48b7:conformance/fixtures"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-14
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "directive.istrue"
+upstream = "@istrue($v) … @endistrue"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.istrue.inline-echo"
+upstream = "@istrue($v, 'Echo this')"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.isfalse"
+upstream = "@isfalse($v) … @endisfalse"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.isfalse.inline-echo"
+upstream = "@isfalse($v, 'Echo this')"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.isnull"
+upstream = "@isnull($v) … @endisnull"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.isnull.inline-echo"
+upstream = "@isnull($v, 'Echo this')"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.isnotnull"
+upstream = "@isnotnull($v) … @endisnotnull"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.isnotnull.inline-echo"
+upstream = "@isnotnull($v, 'Echo this')"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.mix"
+upstream = "@mix('/js/app.js'), @mix('/css/app.css') and the versioned URL for any other argument"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.mix.tag"
+upstream = "@mix('…/app.css') prints a link, @mix('…/app.js') a script tag, by how the argument ends"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.style"
+upstream = "@style('/css/app.css') and @style … @endstyle"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.script"
+upstream = "@script('/js/app.js') and @script … @endscript"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.window"
+upstream = "@window('name', ['key' => 'value'])"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.inline"
+upstream = "@inline('/js/manifest.js')"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.routeis"
+upstream = "@routeis('webshop.checkout') … @endrouteis"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.routeisnot"
+upstream = "@routeisnot('webshop.checkout') … @endrouteisnot"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.instanceof"
+upstream = "@instanceof($user, App\\User) … @endinstanceof"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.typeof"
+upstream = "@typeof($text, 'string') … @endtypeof"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.dump"
+upstream = "@dump($var)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.dd"
+upstream = "@dd($var)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.pushonce"
+upstream = "@pushonce('js:foobar') … @endpushonce"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.repeat"
+upstream = "@repeat(3) … @endrepeat with $iteration"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.data-attributes"
+upstream = "@dataAttributes(['testing' => 123])"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.font-awesome"
+upstream = "@fa, @fad, @fas, @far, @fal, @fab"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.mdi"
+upstream = "@mdi('account', 'optional-extra-class')"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.glyph"
+upstream = "@glyph('glass', 'optional-extra-class')"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.bi"
+upstream = "@bi('at', 'optional-extra-class')"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.haserror"
+upstream = "@haserror('input_name') … @endhaserror"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.count"
+upstream = "@count([1,2,3])"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.nl2br"
+upstream = "@nl2br('foo\\n bar\\n baz\\n')"
+status = "planned"
+core = false
+
+[[ability]]
+id = "directive.case"
+upstream = "@snake('fooBar'), @kebab('fooBar'), @camel('foo bar')"
+status = "planned"
+core = false
+
+[[ability]]
+id = "provider.service-provider"
+upstream = "BladeDirectivesServiceProvider registers every directive"
+status = "planned"
+core = true
+
+[[ability]]
+id = "directive.in-echo"
+upstream = "a directive spelled inside an echo, in the arguments of another directive or in the attributes of a component tag"
+status = "planned"
+core = false
+
+[[ability]]
+id = "parser"
+upstream = "Appstract\\BladeDirectives\\Parser::multipleArgs() and Parser::stripQuotes()"
+status = "planned"
+core = false
