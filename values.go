@@ -75,7 +75,7 @@ func phpString(x any) (string, error) {
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
 		return strconv.FormatUint(v.Uint(), 10), nil
 	case reflect.Float32, reflect.Float64:
-		return strconv.FormatFloat(v.Float(), 'G', 14, v.Type().Bits()), nil
+		return formatPHPFloat(v.Float(), v.Type().Bits()), nil
 	default:
 		return "", fmt.Errorf("%T cannot be converted to a string", x)
 	}
@@ -102,8 +102,16 @@ func phpInt(x any) int64 {
 		if s[0] == '+' || s[0] == '-' {
 			i++
 		}
-		for i < len(s) && (digit(s[i]) || s[i] == '.') {
-			i++
+		seenDot := false
+		for i < len(s) {
+			if digit(s[i]) {
+				i++
+			} else if s[i] == '.' && !seenDot {
+				seenDot = true
+				i++
+			} else {
+				break
+			}
 		}
 		if i > 0 && i < len(s) && (s[i] == 'e' || s[i] == 'E') {
 			end := i + 1
@@ -126,6 +134,26 @@ func phpInt(x any) int64 {
 		}
 		return 0
 	}
+}
+
+func formatPHPFloat(f float64, bits int) string {
+	s := strconv.FormatFloat(f, 'G', 14, bits)
+	mantissa, exp, hasExp := strings.Cut(s, "E")
+	if !hasExp {
+		return s
+	}
+	if !strings.ContainsRune(mantissa, '.') {
+		mantissa += ".0"
+	}
+	if len(exp) >= 2 && (exp[0] == '+' || exp[0] == '-') {
+		sign := exp[:1]
+		digits := strings.TrimLeft(exp[1:], "0")
+		if digits == "" {
+			digits = "0"
+		}
+		exp = sign + digits
+	}
+	return mantissa + "E" + exp
 }
 
 func clippedInt(n float64) int64 {

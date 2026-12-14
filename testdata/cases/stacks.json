@@ -4,7 +4,7 @@
   {"id": "pushonce-three-segments", "data": {}, "template": "A\n@pushonce('a:b:c')\nX\n@endpushonce\n@pushonce('a:b:d')\nY\n@endpushonce\nC\n@stack('a')D"},
   {"id": "pushonce-spaces-inside", "data": {}, "template": "A\n@pushonce( 'js:spaced' )\nX\n@endpushonce\nB\n@stack('js')"},
   {"id": "pushonce-same-group-two-stacks", "data": {}, "template": "A\n@pushonce('js:shared')\nJ\n@endpushonce\n@pushonce('css:shared')\nC\n@endpushonce\nB\n@stack('js')|@stack('css')"},
-  {"id": "pushonce-without-colon", "data": {}, "difference": "pushonce-one-argument", "template": "A\n@pushonce('js')\nX\n@endpushonce\nB", "output": "A\nB"},
+  {"id": "pushonce-without-colon", "data": {}, "difference": "pushonce-one-argument", "php_error": "ErrorException", "template": "A\n@pushonce('js')\nX\n@endpushonce\nB", "output": "A\nB"},
   {"id": "pushonce-double-quoted", "data": {}, "template": "A\n@pushonce(\"js:quoted\")\nX\n@endpushonce\nB\n@stack('js')"},
   {"id": "repeat-three", "data": {}, "template": "A\n@repeat(3)\n Iteration #{{ iteration }}\n@endrepeat\nB"},
   {"id": "repeat-fraction", "data": {}, "template": "A\n@repeat(2.9){{ iteration }} @endrepeat\nB"},

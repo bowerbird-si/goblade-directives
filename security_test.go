@@ -73,7 +73,14 @@ func TestRouteMatchWorkLimit(t *testing.T) {
 	if _, err := routeMatch(pattern, strings.Repeat("a", 2500), func(int) error { return nil }); !errors.Is(err, goblade.ErrLimit) {
 		t.Fatalf("expected work limit on overlapping wildcard retries, got %v", err)
 	}
-	e := goblade.New(Extensions(WithRouteName(func(context.Context) string { return "orders.show" }))...)
+	e := goblade.New(append(Extensions(WithRouteName(func(context.Context) string { return strings.Repeat("a", 2500) })), goblade.MaxWork(10000))...)
+	if _, err := e.RenderString("@routeis(pat, 'yes')", map[string]any{"pat": pattern}); !errors.Is(err, goblade.ErrLimit) {
+		t.Fatalf("@routeis escaped render work limit: %v", err)
+	}
+	if _, err := e.RenderString("@routeisnot(pat, 'no')", map[string]any{"pat": pattern}); !errors.Is(err, goblade.ErrLimit) {
+		t.Fatalf("@routeisnot escaped render work limit: %v", err)
+	}
+	e = goblade.New(Extensions(WithRouteName(func(context.Context) string { return "orders.show" }))...)
 	expectRender(t, e, "@routeis('orders.*', 'yes')", nil, "yes")
 	out, err := e.RenderString("@routeisnot('orders.*', 'no')", nil, goblade.WithContext(WithRoute(t.Context(), "home")))
 	if err != nil || out != "no" {
@@ -112,12 +119,14 @@ func TestAssetConfinementAndRawText(t *testing.T) {
 		}
 	}
 	write(root, "safe.js", "const s = '</ScRiPt><!--<script>';")
+	write(root, "cmp.js", "const scriptCount=2;for(let i=0;i<scriptCount;i++){}")
 	write(root, "safe.css", `x::before{content:"</STYLE>"}`)
 	write(root, "private.txt", "hidden")
 	write(outside, "x.js", "outside")
 	write(outside, "mix-manifest.json", `{"/x.js":"/external.js"}`)
 	e := goblade.New(Extensions(WithPublicDir(root))...)
 	expectRender(t, e, "@inline('safe.js')", nil, "<script>\n/* /safe.js */\nconst s = '<\\/ScRiPt>\\x3C!--\\x3Cscript>';</script>")
+	expectRender(t, e, "@inline('cmp.js')", nil, "<script>\n/* /cmp.js */\nconst scriptCount=2;for(let i=0;i<scriptCount;i++){}</script>")
 	expectRender(t, e, "@inline('safe.css')", nil, "<style>\n/* /safe.css */\nx::before{content:\"<\\/STYLE>\"}</style>")
 	reject := func(source string) {
 		t.Helper()
@@ -150,6 +159,7 @@ func TestAttributeEscaping(t *testing.T) {
 	data := map[string]any{"text": text}
 	expectRender(t, e, `<button @dataAttributes({label: text})>`, data, `<button data-label="&quot; onmouseover=&quot;x&lt;&amp;">`)
 	expectRender(t, e, `@style(text)`, data, `<link rel="stylesheet" href="&quot; onmouseover=&quot;x&lt;&amp;">`)
+	expectRender(t, e, `@script(text)`, data, `<script src="&quot; onmouseover=&quot;x&lt;&amp;"></script>`)
 	expectRender(t, e, `<div @style({color: true})></div>`, nil, `<div style="color;"></div>`)
 	if _, err := e.RenderString("@dataAttributes(fields)", map[string]any{"fields": map[string]string{"a onmouseover": "x"}}); err == nil {
 		t.Fatal("data attribute accepted whitespace in the name")
@@ -159,7 +169,9 @@ func TestAttributeEscaping(t *testing.T) {
 func TestIconExactSets(t *testing.T) {
 	builder := icons.NewBuilder()
 	for _, prefix := range []string{"fas", "far", "fab", "fal", "fad", "bi", "mdi", "glyphicons"} {
-		builder.Set(icons.FromStatic(prefix, prefix, []icons.Entry{{Name: "check", SVG: `<svg><path d="M1 0"/></svg>`}}))
+		builder.Set(icons.FromStatic(prefix, prefix, []icons.Entry{
+			{Name: "check", SVG: `<svg data-set="` + prefix + `"><path d="M1 0"/></svg>`},
+		}))
 	}
 	builder.Fallback("fas-check")
 	reg, err := builder.Build()
@@ -167,11 +179,17 @@ func TestIconExactSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := goblade.New(Extensions(WithIcons(reg))...)
-	for name := range iconClasses {
+	expectedSet := map[string]string{
+		"fa": "fas", "fas": "fas", "far": "far", "fab": "fab",
+		"fal": "fal", "fad": "fad", "bi": "bi", "mdi": "mdi",
+		"glyph": "glyphicons", "glyphicon": "glyphicons",
+	}
+	for name, prefix := range expectedSet {
 		out, err := e.RenderString("@"+name+"('check', className)", map[string]any{"className": `x" onclick="y`})
-		if err != nil || !strings.Contains(out, `aria-hidden="true" focusable="false"`) ||
+		if err != nil || !strings.Contains(out, `data-set="`+prefix+`"`) ||
+			!strings.Contains(out, `aria-hidden="true" focusable="false"`) ||
 			!strings.Contains(out, `onclick=`) || strings.Contains(out, `" onclick="`) {
-			t.Errorf("@%s = %q, %v", name, out, err)
+			t.Errorf("@%s = %q, %v (want set %s)", name, out, err, prefix)
 		}
 	}
 	if _, err := e.RenderString("@fa('absent')", nil); err == nil {
@@ -264,6 +282,51 @@ func TestPushOnceQuotesSynthesizedLiterals(t *testing.T) {
 }
 
 func TestConditionExpressionHelpers(t *testing.T) {
-	e := goblade.New(Extensions(WithRouteName(func(context.Context) string { return "orders.index" }))...)
-	expectRender(t, e, `@if(istrue(1) && isfalse('0') && isnull(nil) && isnotnull(false) && typeof(3, 'integer') && routeis('orders.*') && routeisnot('admin.*'))yes @endif`, nil, "yes ")
+	e := goblade.New(Extensions()...)
+	expectRender(t, e, `@if(istrue(1) && isfalse('0') && isnull(nil) && isnotnull(false) && typeof(3, 'integer'))yes @endif`, nil, "yes ")
+}
+
+func TestPushOnceGroupSeparator(t *testing.T) {
+	e := goblade.New(Extensions()...)
+	expectRender(t, e, "@pushonce('a:bc')A @endpushonce\n@pushonce('ab:c')B @endpushonce\n@stack('a')@stack('ab')", nil, "A B ")
+}
+
+func TestGateRegressions(t *testing.T) {
+	// Ordinary HTML attributes, HTML comments, non-colon element with registered namespace.
+	opts := append(Extensions(WithPublicFS(fstest.MapFS{"mix-manifest.json": {Data: []byte(`{"/x.js":"/x.1.js"}`)}})),
+		goblade.WithTagNamespace("ui", "components"),
+		goblade.WithComponentPrefix("widget", func(cx *goblade.ComponentContext) (goblade.HTML, error) {
+			title, _ := cx.Attributes.Get("title")
+			return goblade.TrustedHTML("[" + title.(string) + "]"), nil
+		}),
+	)
+	e := goblade.New(opts...)
+	expectRender(t, e, `<button title="@istrue(true, 'yes')">OK</button>`, nil, `<button title="yes">OK</button>`)
+	expectRender(t, e, `<!-- @istrue(true, 'yes') -->`, nil, `<!-- yes -->`)
+	expectRender(t, e, `<ui title="@istrue(true, 'yes')">OK</ui>`, nil, `<ui title="yes">OK</ui>`)
+
+	// Component attributes with escaped quotes and Blade comments remain untouched.
+	compSrc := `<x-widget-card title="a \" @istrue(true, 'yes')" />`
+	if got := precompile(compSrc, map[string]string{"ui": "components"}); got != compSrc {
+		t.Fatalf("precompiler rewrote component opener: %q", got)
+	}
+	commentComp := `<x-widget-card {{-- " --}} title="@istrue(true, 'yes')" />`
+	if got := precompile(commentComp, map[string]string{"ui": "components"}); got != commentComp {
+		t.Fatalf("precompiler rewrote component opener with comment: %q", got)
+	}
+
+	// Raw-region boundaries match goblade: x@verbatim and @code @endcode:
+	expectRender(t, e, `x@verbatim @istrue(true,'Y') @endverbatim`, nil, `x @istrue(true,'Y') `)
+	expectRender(t, e, `@code @endcode: @istrue(true, 'yes')`, nil, `: yes`)
+
+	// Trailing commas in @window, @repeat, @istrue, @mix.
+	expectRender(t, e, "@window('a', '2026',)", nil, "<script>\nwindow.a = \"2026\";\n</script>")
+	expectRender(t, e, "@window('a',\n'2026',\n)", nil, "<script>\nwindow.a = \"2026\";\n</script>")
+	expectRender(t, e, "@repeat(2,)x @endrepeat", nil, "x x ")
+	expectRender(t, e, "@istrue(true,)yes @endistrue", nil, "yes ")
+	expectRender(t, e, "@mix('/x.js',)", nil, `<script src="/x.1.js"></script>`)
+
+	// Numeric prefix parsing and PHP float exponent formatting.
+	expectRender(t, e, "@repeat('2.5.1')a @endrepeat|@repeat('3..0')b @endrepeat", nil, "a a |b b b ")
+	expectRender(t, e, "@istrue(true, 0.00001)", nil, "1.0E-5")
 }

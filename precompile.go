@@ -22,8 +22,6 @@ func precompile(source string, namespaces map[string]string) string {
 			}
 			i = skipThrough(source, i+4, "--}}")
 			commentEnd = i
-		case strings.HasPrefix(tail, "<!--"):
-			i = skipThrough(source, i+4, "-->")
 		case strings.HasPrefix(tail, "<?=") || len(tail) >= 5 && strings.EqualFold(tail[:5], "<?php"):
 			i = skipThrough(source, i+3, "?>")
 		case source[i] == '<':
@@ -35,19 +33,23 @@ func precompile(source string, namespaces map[string]string) string {
 					tagEnd = end
 				}
 			}
-		case i < tagEnd && (source[i] == '"' || source[i] == '\''):
-			if end := s.tagQuoteEnd(i); end >= 0 {
-				i = end
-			} else {
-				i++
-			}
 		case echoOpen(tail):
 			if end := s.echoEnd(i); end >= 0 {
 				i = end
 			} else {
 				i += 2
 			}
-		case source[i] == '@' && statementBoundary(source, i, commentStart, commentEnd):
+		case source[i] == '@':
+			// Match goblade's raw-block opener rules before statementBoundary,
+			// because goblade recognizes @verbatim/@php even after a word byte.
+			if rawName, rawBody, ok := rawBlockOpener(source, i); ok {
+				i = s.rawEnd(rawBody, rawName)
+				continue
+			}
+			if !statementBoundary(source, i, commentStart, commentEnd) {
+				i++
+				continue
+			}
 			nameStart := i + 1
 			escaped := nameStart < len(source) && source[nameStart] == '@'
 			if escaped {
@@ -72,10 +74,6 @@ func precompile(source string, namespaces map[string]string) string {
 				i++
 			}
 			hasArgs := i < len(source) && source[i] == '('
-			if !escaped && (name == "verbatim" || !hasArgs && (name == "php" || name == "code")) {
-				i = s.rawEnd(i, name)
-				continue
-			}
 			var args string
 			var commas []int
 			argsStart := i + 1
@@ -125,6 +123,35 @@ func skipThrough(source string, start int, close string) int {
 	return len(source)
 }
 
+func rawBlockOpener(source string, at int) (string, int, bool) {
+	if at > 0 && source[at-1] == '@' {
+		return "", 0, false
+	}
+	for _, name := range []string{"verbatim", "php", "code"} {
+		body := at + 1 + len(name)
+		if body > len(source) || !strings.EqualFold(source[at+1:body], name) {
+			continue
+		}
+		if name == "code" && at > 0 && word(source[at-1]) {
+			return "", 0, false
+		}
+		if body < len(source) && (word(source[body]) || source[body] == ':') {
+			return "", 0, false
+		}
+		if name != "verbatim" {
+			j := body
+			for j < len(source) && (source[j] == ' ' || source[j] == '\t') {
+				j++
+			}
+			if j < len(source) && source[j] == '(' {
+				return "", 0, false
+			}
+		}
+		return name, body, true
+	}
+	return "", 0, false
+}
+
 func (s *templateScanner) rawEnd(i int, name string) int {
 	close := "@end" + name
 	for i < len(s.text) {
@@ -137,7 +164,7 @@ func (s *templateScanner) rawEnd(i int, name string) int {
 		if len(s.text)-i >= len(close) && strings.EqualFold(s.text[i:i+len(close)], close) {
 			end := i + len(close)
 			if name != "code" || ((i == 0 || !word(s.text[i-1]) && s.text[i-1] != '@') &&
-				(end == len(s.text) || !word(s.text[end]) && s.text[end] != ':')) {
+				(end == len(s.text) || !word(s.text[end]))) {
 				return end
 			}
 		}
@@ -222,21 +249,26 @@ func (s *templateScanner) tagEnd(i int, namespaces map[string]string) (int, bool
 		i++
 	}
 	name := s.text[start:i]
-	ns, _, _ := strings.Cut(name, ":")
-	_, registered := namespaces[ns]
+	ns, _, hasColon := strings.Cut(name, ":")
+	registered := hasColon && namespaces[ns] != ""
 	component := registered || strings.HasPrefix(name, "x-") || strings.HasPrefix(name, "x:")
 	if i == len(s.text) || !strings.ContainsRune(" /\t\r\n>", rune(s.text[i])) {
 		return -1, false
 	}
 	for ; i < len(s.text) && s.remaining > 0; i++ {
 		s.remaining--
+		if strings.HasPrefix(s.text[i:], "{{--") {
+			end := skipThrough(s.text, i+4, "--}}")
+			i = end - 1
+			continue
+		}
 		switch s.text[i] {
 		case '>':
 			return i + 1, component
 		case '<':
 			return -1, false
 		case '"', '\'':
-			end := s.tagQuoteEnd(i)
+			end := s.tagQuoteEnd(i, component)
 			if end < 0 {
 				return -1, false
 			}
@@ -285,12 +317,21 @@ func (s *templateScanner) echoEnd(i int) int {
 	return end + len(close)
 }
 
-func (s *templateScanner) tagQuoteEnd(i int) int {
+func (s *templateScanner) tagQuoteEnd(i int, escapes bool) int {
 	quote := s.text[i]
 	for i++; i < len(s.text) && s.remaining > 0; i++ {
 		s.remaining--
 		if s.text[i] == quote {
 			return i + 1
+		}
+		if escapes && s.text[i] == '\\' {
+			i++
+			continue
+		}
+		if strings.HasPrefix(s.text[i:], "{{--") {
+			end := skipThrough(s.text, i+4, "--}}")
+			i = end - 1
+			continue
 		}
 		if echoOpen(s.text[i:]) {
 			end := s.echoEnd(i)
@@ -312,6 +353,17 @@ func newlineAfter(source string) string {
 	return ""
 }
 
+func stripTrailingComma(args string, commas []int) (string, []int, string) {
+	if len(commas) == 0 {
+		return args, commas, ""
+	}
+	last := commas[len(commas)-1]
+	if strings.TrimSpace(args[last+1:]) != "" {
+		return args, commas, ""
+	}
+	return args[:last], commas[:len(commas)-1], args[last+1:]
+}
+
 func rewrite(name, args string, commas []int, hasArgs bool, newline string) string {
 	preserve := func(directive string) string {
 		if newline != "" {
@@ -320,28 +372,29 @@ func rewrite(name, args string, commas []int, hasArgs bool, newline string) stri
 		}
 		return directive
 	}
+	normArgs, normCommas, trailing := stripTrailingComma(args, commas)
 	switch name {
 	case "istrue", "isfalse", "isnull", "isnotnull", "routeis", "routeisnot":
-		if len(commas) == 0 {
+		if len(normCommas) == 0 {
 			return ""
 		}
 		// The echo expression stays inside the conditional branch.
-		first := commas[0]
-		second := args[first+1:]
-		if len(commas) > 1 {
-			second = args[first+1 : commas[1]]
+		first := normCommas[0]
+		second := normArgs[first+1:]
+		if len(normCommas) > 1 {
+			second = normArgs[first+1 : normCommas[1]]
 		}
-		extra := args[first+1+len(second):]
-		return "@" + name + "(" + args[:first] + ")@blade_directives_echo(" + second + ")@end" + name +
+		extra := normArgs[first+1+len(second):] + trailing
+		return "@" + name + "(" + normArgs[:first] + ")@blade_directives_echo(" + second + ")@end" + name +
 			"(/*" + strings.Repeat("\n", strings.Count(extra, "\n")) + "*/)"
 	case "style":
 		return preserve("@blade_directives_style(" + args + ")")
 	case "endstyle":
 		return preserve("@blade_directives_endstyle(" + args + ")")
 	case "mix":
-		trimmed := strings.TrimSpace(args)
+		trimmed := strings.TrimSpace(normArgs)
 		if strings.HasSuffix(trimmed, ".js'") || strings.HasSuffix(trimmed, ".css'") {
-			return preserve("@blade_directives_mixtag(" + args + ")")
+			return preserve("@blade_directives_mixtag(" + normArgs + trailing + ")")
 		}
 	case "script", "endscript", "inline", "fa", "fad", "fas", "far", "fal", "fab", "bi", "mdi", "glyph", "glyphicon":
 		if hasArgs {
@@ -351,9 +404,12 @@ func rewrite(name, args string, commas []int, hasArgs bool, newline string) stri
 	case "dump", "dd":
 		return "@blade_directives_debug()@" + name + "(json([" + args + "], 0))@endblade_directives_debug()"
 	case "window":
-		if len(commas) == 1 {
-			at := commas[0]
-			return preserve("@window(" + args[:at] + ",json(" + args[at+1:] + ", 1))")
+		if len(normCommas) == 1 {
+			at := normCommas[0]
+			valRaw := normArgs[at+1:]
+			val := strings.TrimRight(valRaw, " \t\r\n")
+			valTrail := valRaw[len(val):] + trailing
+			return preserve("@window(" + normArgs[:at] + ",json(" + val + ", 1)" + valTrail + ")")
 		}
 	case "haserror":
 		// Optional bindings are read through a nil-coalescing expression.
@@ -364,16 +420,16 @@ func rewrite(name, args string, commas []int, hasArgs bool, newline string) stri
 	case "endhaserror":
 		return "@endblade_directives_haserror(" + args + ")"
 	case "repeat":
-		if hasArgs && len(commas) == 0 {
-			return "@for(iteration, blade_directives_limit := 0, blade_directives_int(" + args + "); iteration < blade_directives_limit; iteration++)"
+		if hasArgs && len(normCommas) == 0 {
+			return "@for(iteration, blade_directives_limit := 0, blade_directives_int(" + normArgs + trailing + "); iteration < blade_directives_limit; iteration++)"
 		}
 	case "endrepeat":
 		return "@endfor(" + args + ")"
 	case "pushonce":
-		if len(commas) == 0 {
+		if len(normCommas) == 0 {
 			// Rewrite colon syntax only for a complete string literal. Native
 			// one- and two-argument goblade forms keep their existing meaning.
-			value, ok := stringLiteral(strings.TrimSpace(args))
+			value, ok := stringLiteral(strings.TrimSpace(normArgs))
 			if ok && strings.Contains(value, ":") {
 				return "@pushonce(" + quoteTemplateString(pushStack(value)) + ", " + quoteTemplateString(pushKey(value)) +
 					"/*" + strings.Repeat("\n", strings.Count(args, "\n")) + "*/)"

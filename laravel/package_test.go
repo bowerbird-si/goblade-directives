@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -97,5 +98,29 @@ func TestBladeOption(t *testing.T) {
 	result, err := e.RenderString("@routeis('orders.*', 'yes')", nil, goblade.WithContext(directives.WithRoute(t.Context(), "orders.index")))
 	if err != nil || result != "yes" {
 		t.Fatalf("got %q, %v", result, err)
+	}
+}
+
+func TestPackageComposesApplicationPrecompiler(t *testing.T) {
+	views := fstest.MapFS{"page.blade.html": {Data: []byte(`[[greeting]]|@istrue(true, 'ok')`)}}
+	appPass := func(src goblade.Source) (string, error) {
+		return strings.ReplaceAll(src.Text, "[[greeting]]", "Hello"), nil
+	}
+	pkg := directiveblade.Package(
+		[]blade.Option{blade.WithFS(views)},
+		directives.WithPrecompiler(appPass),
+	)
+	app, err := framework.New(framework.Options{
+		Env:      config.NewEnv(map[string]string{"APP_BASE_PATH": t.TempDir()}),
+		Logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Packages: []framework.Package{pkg},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Close()
+	got, err := blade.Render(app.Context(t.Context()), "page", nil)
+	if err != nil || got != "Hello|ok" {
+		t.Fatalf("got %q, %v (want Hello|ok)", got, err)
 	}
 }

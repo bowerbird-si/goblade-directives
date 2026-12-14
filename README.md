@@ -92,7 +92,7 @@ directory, debug setting and route names. The guide covers the full set of optio
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-17 tests · 225 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
+20 tests · 225 PHP fixtures · 2 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

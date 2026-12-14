@@ -24,6 +24,7 @@ type Config struct {
 	routeName   func(context.Context) string
 	typeName    func(reflect.Type) string
 	errorFields func(context.Context) []ErrorField
+	precompiler func(goblade.Source) (string, error)
 	debug       bool
 	mixURL      string
 	hotProxy    string
@@ -79,6 +80,30 @@ func WithRoute(ctx context.Context, name string) context.Context {
 	return context.WithValue(ctx, routeKey{}, name)
 }
 
+// WithPrecompiler composes an application source precompiler pass ahead of
+// this package's directive pass. Works in both standalone Extensions and
+// laravel.Package / laravel.BladeOption.
+func WithPrecompiler(fn func(goblade.Source) (string, error)) Option {
+	return func(c *Config) {
+		if fn == nil {
+			return
+		}
+		if c.precompiler == nil {
+			c.precompiler = fn
+			return
+		}
+		prev := c.precompiler
+		c.precompiler = func(src goblade.Source) (string, error) {
+			next, err := prev(src)
+			if err != nil {
+				return "", err
+			}
+			src.Text = next
+			return fn(src)
+		}
+	}
+}
+
 // CompileSource rewrites the PHP package's directive forms for adapters that
 // manage their own precompiler pipeline. For example, use it with
 // goblade/laravel's WithPrecompiler to lower @repeat before Blade compilation.
@@ -86,15 +111,45 @@ func CompileSource(src goblade.Source) (string, error) {
 	return precompile(src.Text, nil), nil
 }
 
+// PrecompileWith returns a single precompiler pass that runs any passes
+// supplied via WithPrecompiler followed by CompileSource.
+func PrecompileWith(opts ...Option) func(goblade.Source) (string, error) {
+	var cfg Config
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&cfg)
+		}
+	}
+	return func(src goblade.Source) (string, error) {
+		if cfg.precompiler != nil {
+			text, err := cfg.precompiler(src)
+			if err != nil {
+				return "", err
+			}
+			src.Text = text
+		}
+		return precompile(src.Text, nil), nil
+	}
+}
+
 // Extensions registers the PHP package's directives. Use
 // goblade.NewEnvironment(Extensions(WithPublicDir("public"))...).
 func Extensions(opts ...Option) []goblade.Option {
 	var cfg Config
 	for _, opt := range opts {
-		opt(&cfg)
+		if opt != nil {
+			opt(&cfg)
+		}
 	}
 	out := []goblade.Option{
 		goblade.WithPrecompilerContext(func(src goblade.Source, ctx goblade.PrecompilerContext) (string, error) {
+			if cfg.precompiler != nil {
+				text, err := cfg.precompiler(src)
+				if err != nil {
+					return "", err
+				}
+				src.Text = text
+			}
 			return precompile(src.Text, ctx.TagNamespaces()), nil
 		}),
 		goblade.WithShare("istrue", phpBool),
@@ -102,7 +157,6 @@ func Extensions(opts ...Option) []goblade.Option {
 		goblade.WithShare("isnull", isNil),
 		goblade.WithShare("isnotnull", func(value any) bool { return !isNil(value) }),
 		goblade.WithShare("typeof", hasPHPType),
-		goblade.WithComposer("*", cfg.routeHelpers),
 		goblade.WithShare("blade_directives_int", func(value any) int {
 			return int(max(math.MinInt, min(math.MaxInt, phpInt(value))))
 		}),
@@ -171,19 +225,7 @@ func pushKey(value string) string {
 	group, _, _ := strings.Cut(rest, ":")
 	stack = strings.ReplaceAll(stack, "-", "_")
 	group = strings.ReplaceAll(group, "-", "_")
-	// Laravel concatenates the two with no separator.
-	return "goblade-directives:" + stack + group
-}
-
-func (cfg Config) routeHelpers(view goblade.ViewContext) (map[string]any, error) {
-	match := func(pattern string) (bool, error) {
-		return routeMatch(pattern, cfg.currentRoute(view.Context), func(int) error { return view.Context.Err() })
-	}
-	return map[string]any{
-		"routeis": match,
-		"routeisnot": func(pattern string) (bool, error) {
-			matched, err := match(pattern)
-			return !matched, err
-		},
-	}, nil
+	// Match PHP's $__env->hasRenderedOnce('stack_group') separator so
+	// 'a:bc' and 'ab:c' do not collide.
+	return "goblade-directives:" + stack + "_" + group
 }

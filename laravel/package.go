@@ -14,9 +14,14 @@ import (
 
 // BladeOption attaches the PHP package's directives to an existing Blade
 // installation, for example blade.Package(BladeOption(directives.WithPublicDir("public"))).
+// To compose an application precompiler pass with this package's directive pass,
+// pass directives.WithPrecompiler(fn) here or to Package rather than blade.WithPrecompiler.
 // Package additionally supplies Laravel's public path, debug setting and route binding.
 func BladeOption(opts ...directives.Option) blade.Option {
-	return funcOption(blade.WithExtensions(directives.Extensions(opts...)...), blade.WithPrecompiler(directives.CompileSource))
+	return funcOption(
+		blade.WithExtensions(directives.Extensions(opts...)...),
+		blade.WithPrecompiler(directives.PrecompileWith(opts...)),
+	)
 }
 
 // Package installs goblade with the directive provider, for example

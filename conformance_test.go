@@ -164,7 +164,7 @@ func comparePHP(t *testing.T, c conformanceCase, php fixture) {
 			t.Fatalf("unexpected PHP debug outcome (exit %v, stdout %q)", php.Exit, php.Stdout)
 		}
 	}
-	if c.PHPError != "" && c.PHPError != php.Error {
+	if c.PHPError != php.Error {
 		t.Fatalf("PHP exception = %q, want %q", php.Error, c.PHPError)
 	}
 	if c.Error != nil {
@@ -183,6 +183,9 @@ func comparePHP(t *testing.T, c conformanceCase, php fixture) {
 	if c.Output != nil {
 		if c.Difference == "" {
 			t.Fatal("document Go-specific output")
+		}
+		if php.Error == "" && php.HTML != nil && *php.HTML == *c.Output {
+			t.Fatalf("unnecessary Go output override: matches PHP HTML %q", *php.HTML)
 		}
 		want = c.Output
 	}

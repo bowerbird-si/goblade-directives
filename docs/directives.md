@@ -22,8 +22,9 @@ as the second argument. For example, `@istrue(signedIn, greeting)` reads and wri
 `greeting` only for a truthy `signedIn`. It escapes ordinary text and preserves
 `goblade.HTML`.
 
-The truthiness, null, type and route conditions also work in expressions, for example
-`@if(istrue(active) && routeis("orders.*"))`.
+The truthiness, null and type conditions also work in expressions, for example
+`@if(istrue(active) && typeof(count, "integer"))`. Route checks run as `@routeis`
+and `@routeisnot` directives so pattern matching charges the engine's work budget.
 
 For type checks, pass a short name, a qualified name, or a render binding containing a
 `reflect.Type`. The latter uses assignability and can check interface implementation.

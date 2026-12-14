@@ -2,7 +2,11 @@
 
 The adapter targets Laravel for Go 0.3.0 and goblade 0.8.0. Register
 `goblade-directives/laravel.Package` in the application's packages. This also installs
-the goblade Laravel package, using the supplied Blade options.
+the goblade Laravel package, using the supplied Blade options. Set `APP_KEY` in the
+environment (for example via `.env` or `laravel.Options.Env`) before handling requests,
+because Laravel's default web middleware encrypts cookies. To compose an application
+source precompiler pass alongside this package's directive pass, supply
+`directives.WithPrecompiler(fn)` to `Package` or `BladeOption`.
 
 ```go
 package main

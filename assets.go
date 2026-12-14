@@ -173,21 +173,22 @@ func commentPath(name string) string {
 	return out.String()
 }
 
-// Break the HTML parser's raw-text markers. In particular a JS string
-// containing <!-- followed by <script can hide the intended closing tag.
+// Break the HTML parser's raw-text markers without altering valid JS
+// comparisons such as i<scriptCount.
 func protectRawText(content, tag string) string {
 	var out strings.Builder
 	start := 0
+	closePrefix := "</" + tag
 	for i := 0; i < len(content); i++ {
 		if content[i] != '<' {
 			continue
 		}
 		tail := content[i:]
-		if asciiPrefix(tail, "</"+tag) {
+		if asciiPrefix(tail, closePrefix) && isHTMLTagDelim(tail, len(closePrefix)) {
 			out.WriteString(content[start : i+1])
 			out.WriteByte('\\')
 			start = i + 1
-		} else if tag == "script" && (asciiPrefix(tail, "<script") || strings.HasPrefix(tail, "<!--")) {
+		} else if tag == "script" && (strings.HasPrefix(tail, "<!--") || (asciiPrefix(tail, "<script") && isHTMLTagDelim(tail, 7))) {
 			out.WriteString(content[start:i])
 			out.WriteString(`\x3C`)
 			start = i + 1
@@ -198,6 +199,18 @@ func protectRawText(content, tag string) string {
 	}
 	out.WriteString(content[start:])
 	return out.String()
+}
+
+func isHTMLTagDelim(s string, pos int) bool {
+	if pos >= len(s) {
+		return true
+	}
+	switch s[pos] {
+	case ' ', '\t', '\n', '\r', '\f', '/', '>':
+		return true
+	default:
+		return false
+	}
 }
 
 func asciiPrefix(s, prefix string) bool {

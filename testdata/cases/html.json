@@ -34,7 +34,7 @@
   {"id": "window-integer", "data": {}, "template": "A\n@window('test', 5)\nB"},
   {"id": "window-string", "data": {}, "difference": "window-json", "template": "A\n@window('test', 'abc')\nB", "output": "A\n<script>\nwindow.test = \"abc\";\n</script>\nB"},
   {"id": "window-boolean", "data": {}, "difference": "window-json", "template": "A\n@window('test', true)\nB", "output": "A\n<script>\nwindow.test = true;\n</script>\nB"},
-  {"id": "window-two-elements", "data": {}, "difference": "window-parser", "template": "A\n@window('test', {foo: 'bar', n: 1})\nB", "output": "A\n<script>\nwindow.test = {\"foo\":\"bar\",\"n\":1};\n</script>\nB"},
+  {"id": "window-two-elements", "data": {}, "difference": "window-parser", "php_error": "ParseError", "template": "A\n@window('test', {foo: 'bar', n: 1})\nB", "output": "A\n<script>\nwindow.test = {\"foo\":\"bar\",\"n\":1};\n</script>\nB"},
   {"id": "window-angle-brackets", "data": {}, "difference": "window-escaping", "template": "A\n@window('test', {html: '<b>x</b>'})\nB", "output": "A\n<script>\nwindow.test = {\"html\":\"\\u003Cb\\u003Ex\\u003C\\/b\\u003E\"};\n</script>\nB"},
   {"id": "window-quotes-and-slashes", "data": {}, "template": "A\n@window('test', {u: \"it's \\\"x\\\" https://x/y é\"})\nB"},
   {"id": "window-proto-key", "data": {"settings": {"__proto__": {"admin": true}}}, "difference": "window-proto", "template": "A\n@window('test', settings)\nB", "output": "A\n<script>\nwindow.test = {[\"__proto__\"]:{\"admin\":true}};\n</script>\nB"},
