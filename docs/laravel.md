@@ -1,6 +1,6 @@
 # Laravel for Go
 
-The adapter targets Laravel for Go 0.3.0 and goblade 0.8.0. Register
+The adapter targets Laravel for Go 0.4.0 and goblade 0.9.0. Register
 `goblade-directives/laravel.Package` in the application's packages. This also installs
 the goblade Laravel package, using the supplied Blade options. Set `APP_KEY` in the
 environment (for example via `.env` or `laravel.Options.Env`) before handling requests,
@@ -66,5 +66,5 @@ sets the adapter's source precompiler. If the application has an existing source
 precompiler, combine it with `directives.CompileSource` in a final
 `blade.WithPrecompiler` option.
 
-The adapter builds on 64-bit Go. Laravel for Go 0.3.0's pagination dependency
+The adapter builds on 64-bit Go. Laravel for Go 0.4.0's pagination dependency
 cannot compile on 386. The standalone directives are tested on 386.

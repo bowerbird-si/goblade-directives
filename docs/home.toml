@@ -1,6 +1,6 @@
 tagline = "Blade directives for conditions, assets, stacks and icons in Go templates."
 lead = "A Go port of appstract/laravel-blade-directives for goblade and Laravel for Go. Use PHP-style Blade directives with Go expressions. The conformance suite replays 225 PHP fixtures."
-install = "go get github.com/bowerbird-si/goblade-directives@v0.1.0"
+install = "go get github.com/bowerbird-si/goblade-directives@v0.2.0"
 
 [[feature]]
 title = "Conditional content"

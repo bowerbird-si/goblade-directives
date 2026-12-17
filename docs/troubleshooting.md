@@ -20,4 +20,4 @@ Use this guide to diagnose directive syntax, public asset lookup, route names an
 | Missing SVG | Register the directive's exact icon set prefix. For example, `@fa` uses `fas` |
 | A newline disappears | PHP-style directives consume one adjacent newline. Insert a blank line or wrap content in a tag when the line break matters |
 | Debug output is missing | Set `WithDebug(true)` while testing. A debug `@dd` ends the render with `goblade.ErrDebugAbort` |
-| The Laravel adapter fails to build on 386 | Build that package on a 64-bit target. Laravel for Go 0.3.0's pagination constant exceeds the 386 `int` range |
+| The Laravel adapter fails to build on 386 | Build that package on a 64-bit target. Laravel for Go 0.4.0's pagination constant exceeds the 386 `int` range |

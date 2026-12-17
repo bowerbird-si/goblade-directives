@@ -13,7 +13,7 @@ import (
 )
 
 // Version identifies the Go port of appstract/laravel-blade-directives.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // Config holds the settings for the PHP package's directive equivalents.
 // Configure it with options such as WithPublicDir("public").

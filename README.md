@@ -11,7 +11,7 @@ Community package, not affiliated with Laravel.
 ## Quick start
 
 ```sh
-go get github.com/bowerbird-si/goblade-directives@v0.1.0
+go get github.com/bowerbird-si/goblade-directives@v0.2.0
 ```
 
 ```go
@@ -88,7 +88,7 @@ directory, debug setting and route names. The guide covers the full set of optio
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/goblade-directives` | `go.laravel.com` v0.3.0 | v0.3.0 | v0.3.0 | 1.27 |
+| `github.com/bowerbird-si/goblade-directives` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->

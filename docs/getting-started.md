@@ -1,9 +1,9 @@
 # Getting started
 
-Use Go 1.27 with toolchain 1.27.5 and goblade 0.8.0. Install the module in your application.
+Use Go 1.27 with toolchain 1.27.5 and goblade 0.9.0. Install the module in your application.
 
 ```sh
-go get github.com/bowerbird-si/goblade-directives@v0.1.0
+go get github.com/bowerbird-si/goblade-directives@v0.2.0
 ```
 
 ## Standalone goblade
